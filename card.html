@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gift Shop - Multilingual Add to Cart</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f8f9fa; }
+        .product-card { transition: transform 0.3s; }
+        .product-card:hover { transform: scale(1.05); }
+        .cart-icon { position: fixed; top: 20px; right: 20px; z-index: 1000; }
+        .language-selector { position: fixed; top: 20px; left: 20px; z-index: 1000; }
+    </style>
+</head>
+<body>
+
+    <!-- Language Selector -->
+    <div class="language-selector">
+        <select id="languageSelect" class="form-select w-auto">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="ar">العربية</option>
+        </select>
+    </div>
+
+    <!-- Cart Icon -->
+    <div class="cart-icon">
+        <button class="btn btn-primary position-relative" data-bs-toggle="modal" data-bs-target="#cartModal">
+            <i class="fas fa-shopping-cart fa-2x"></i>
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cartCount">0</span>
+        </button>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-primary text-white text-center py-5">
+        <h1 data-i18n="title">Gift Shop</h1>
+        <p data-i18n="subtitle">Find the perfect gift for your loved ones!</p>
+    </header>
+
+    <!-- Products Grid -->
+    <div class="container my-5">
+        <div class="row" id="productsRow">
+            <!-- Products will be injected here -->
+        </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-i18n="cart_title">Your Shopping Cart</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="cartItems"></div>
+                    <hr>
+                    <h4 data-i18n="total">Total: <span id="cartTotal">$0.00</span></h4>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="close">Close</button>
+                    <button class="btn btn-success" data-i18n="checkout">Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Translations object (5 languages)
+        const translations = {
+            en: {
+                title: "Gift Shop",
+                subtitle: "Find the perfect gift for your loved ones!",
+                add_to_cart: "Add to Cart",
+                cart_title: "Your Shopping Cart",
+                total: "Total:",
+                close: "Close",
+                checkout: "Checkout",
+                remove: "Remove",
+                quantity: "Quantity",
+                empty_cart: "Your cart is empty."
+            },
+            es: {
+                title: "Tienda de Regalos",
+                subtitle: "¡Encuentra el regalo perfecto para tus seres queridos!",
+                add_to_cart: "Añadir al Carrito",
+                cart_title: "Tu Carrito de Compras",
+                total: "Total:",
+                close: "Cerrar",
+                checkout: "Pagar",
+                remove: "Eliminar",
+                quantity: "Cantidad",
+                empty_cart: "Tu carrito está vacío."
+            },
+            fr: {
+                title: "Boutique de Cadeaux",
+                subtitle: "Trouvez le cadeau parfait pour vos proches !",
+                add_to_cart: "Ajouter au Panier",
+                cart_title: "Votre Panier",
+                total: "Total :",
+                close: "Fermer",
+                checkout: "Paiement",
+                remove: "Supprimer",
+                quantity: "Quantité",
+                empty_cart: "Votre panier est vide."
+            },
+            de: {
+                title: "Geschenkeladen",
+                subtitle: "Finden Sie das perfekte Geschenk für Ihre Liebsten!",
+                add_to_cart: "In den Warenkorb",
+                cart_title: "Ihr Warenkorb",
+                total: "Gesamt:",
+                close: "Schließen",
+                checkout: "Zur Kasse",
+                remove: "Entfernen",
+                quantity: "Menge",
+                empty_cart: "Ihr Warenkorb ist leer."
+            },
+            ar: {
+                title: "متجر الهدايا",
+                subtitle: "ابحث عن الهدية المثالية لأحبائك!",
+                add_to_cart: "أضف إلى السلة",
+                cart_title: "سلة التسوق الخاصة بك",
+                total: "المجموع:",
+                close: "إغلاق",
+                checkout: "الدفع",
+                remove: "إزالة",
+                quantity: "الكمية",
+                empty_cart: "سلة التسوق فارغة."
+            }
+        };
+
+        let currentLang = 'en';
+        let cart = [];
+
+        // Sample gift products
+        const products = [
+            { id: 1, name: "Teddy Bear", price: 25.99, img: "https://via.placeholder.com/300x300?text=Teddy+Bear" },
+            { id: 2, name: "Flower Bouquet", price: 45.99, img: "https://via.placeholder.com/300x300?text=Flower+Bouquet" },
+            { id: 3, name: "Chocolate Box", price: 19.99, img: "https://via.placeholder.com/300x300?text=Chocolate+Box" },
+            { id: 4, name: "Jewelry Set", price: 89.99, img: "https://via.placeholder.com/300x300?text=Jewelry+Set" },
+            { id: 5, name: "Personalized Mug", price: 15.99, img: "https://via.placeholder.com/300x300?text=Personalized+Mug" },
+            { id: 6, name: "Gift Card", price: 50.00, img: "https://via.placeholder.com/300x300?text=Gift+Card" }
+        ];
+
+        // Function to translate page
+        function translatePage(lang) {
+            currentLang = lang;
+            $('[data-i18n]').each(function() {
+                const key = $(this).data('i18n');
+                $(this).text(translations[lang][key] || translations['en'][key]);
+            });
+            if (lang === 'ar') {
+                $('html').attr('dir', 'rtl');
+                $('body').addClass('text-end');
+            } else {
+                $('html').attr('dir', 'ltr');
+                $('body').removeClass('text-end');
+            }
+            renderProducts();
+            updateCart();
+        }
+
+        // Render products
+        function renderProducts() {
+            $('#productsRow').empty();
+            products.forEach(product => {
+                const card = `
+                    <div class="col-md-4 mb-4">
+                        <div class="card product-card h-100">
+                            <img src="${product.img}" class="card-img-top" alt="${product.name}">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">${product.name}</h5>
+                                <p class="card-text mt-auto">$ ${product.price.toFixed(2)}</p>
+                                <button class="btn btn-primary add-to-cart" data-id="${product.id}">${translations[currentLang].add_to_cart}</button>
+                            </div>
+                        </div>
+                    </div>`;
+                $('#productsRow').append(card);
+            });
+        }
+
+        // Add to cart
+        $(document).on('click', '.add-to-cart', function() {
+            const id = parseInt($(this).data('id'));
+            const product = products.find(p => p.id === id);
+            const existing = cart.find(item => item.id === id);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({ ...product, quantity: 1 });
+            }
+            updateCart();
+        });
+
+        // Update cart modal
+        function updateCart() {
+            $('#cartCount').text(cart.reduce((sum, item) => sum + item.quantity, 0));
+            $('#cartItems').empty();
+            if (cart.length === 0) {
+                $('#cartItems').html(`<p>${translations[currentLang].empty_cart}</p>`);
+                $('#cartTotal').text('$0.00');
+                return;
+            }
+            let total = 0;
+            cart.forEach(item => {
+                total += item.price * item.quantity;
+                const row = `
+                    <div class="row mb-3 align-items-center">
+                        <div class="col-4"><img src="${item.img}" class="img-fluid rounded" alt="${item.name}"></div>
+                        <div class="col-8">
+                            <h6>${item.name}</h6>
+                            <p>${translations[currentLang].quantity}: ${item.quantity} × $${item.price.toFixed(2)}</p>
+                            <button class="btn btn-sm btn-danger remove-item" data-id="${item.id}">${translations[currentLang].remove}</button>
+                        </div>
+                    </div>`;
+                $('#cartItems').append(row);
+            });
+            $('#cartTotal').text('$' + total.toFixed(2));
+        }
+
+        // Remove from cart
+        $(document).on('click', '.remove-item', function() {
+            const id = parseInt($(this).data('id'));
+            cart = cart.filter(item => item.id !== id);
+            updateCart();
+        });
+
+        // Language change
+        $('#languageSelect').on('change', function() {
+            translatePage(this.value);
+        });
+
+        // Initial render
+        renderProducts();
+        translatePage('en');
+    </script>
+</body>
+</html>
